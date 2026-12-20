@@ -65,6 +65,10 @@ Returns customer details with invoice summary (total invoiced, total paid, outst
 early-payment discounts and credit notes, in the base currency.
 `statement_recipients` lists the addresses a statement goes to now, worked out from
 `statement_to`.
+`credit_balances` lists what the customer can still use against invoices, per currency, with
+`credit_notes` (the leftover of credit notes, which is what their own invoices cannot take) and
+`customer_credit` (overpayments kept) apart. `available_credit` adds them up across currencies and
+is kept for older callers.
 
 ## Update Customer
 

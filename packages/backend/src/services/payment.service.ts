@@ -27,6 +27,8 @@ export interface Payment {
 /** A payment as listed on an invoice: when it covers several invoices, the group's total and the others. */
 export interface PaymentWithGroup extends Payment {
   group_total: number | null;
+  /** Money from the same payment kept as customer credit. */
+  group_credit: number;
   group_invoices: { id: string; invoice_number: string; amount: number }[];
 }
 
@@ -101,12 +103,13 @@ export function recordPayment(
 
   const invoice = db
     .query(
-      `SELECT id, status, total, currency, amount_paid, issue_date, cash_discount_type,
+      `SELECT id, customer_id, status, total, currency, amount_paid, issue_date, cash_discount_type,
               cash_discount_value, cash_discount_days, cash_discount_applied
        FROM invoices WHERE id = ? AND deleted_at IS NULL`,
     )
     .get(invoiceId) as {
     id: string;
+    customer_id: string;
     status: string;
     total: number;
     currency: string;
@@ -126,6 +129,13 @@ export function recordPayment(
     };
   }
   if (data.amount <= 0) return { success: false, error: "Payment amount must be greater than 0" };
+  const creditError = creditUseError(
+    invoice.customer_id,
+    invoice.currency,
+    data.method,
+    data.amount,
+  );
+  if (creditError) return { success: false, error: creditError };
 
   let effectiveAmount = data.amount;
 
@@ -248,7 +258,8 @@ export function listPayments(invoiceId: string): PaymentWithGroup[] {
     )
     .all(invoiceId) as Payment[];
   return rows.map((p) => {
-    if (!p.payment_group_id) return { ...p, group_total: null, group_invoices: [] };
+    if (!p.payment_group_id)
+      return { ...p, group_total: null, group_credit: 0, group_invoices: [] };
     const members = db
       .query(
         `SELECT i.id, i.invoice_number, p.amount
@@ -258,7 +269,19 @@ export function listPayments(invoiceId: string): PaymentWithGroup[] {
       )
       .all(p.payment_group_id, p.id) as { id: string; invoice_number: string; amount: number }[];
     const groupTotal = round2(p.amount + members.reduce((sum, m) => sum + m.amount, 0));
-    return { ...p, group_total: groupTotal, group_invoices: members };
+    const credit = (
+      db
+        .query(
+          "SELECT COALESCE(SUM(amount), 0) AS v FROM customer_credits WHERE payment_group_id = ?",
+        )
+        .get(p.payment_group_id) as { v: number }
+    ).v;
+    return {
+      ...p,
+      group_total: round2(groupTotal + credit),
+      group_credit: credit,
+      group_invoices: members,
+    };
   });
 }
 
@@ -289,12 +312,157 @@ export function listPayableInvoices(customerId: string, currency?: string) {
   }[];
 }
 
+// Two different things can be set against an invoice, and they are kept apart:
+//
+// - A credit note is a document that corrects what was billed. Its leftover, the
+//   part its own invoice cannot take, is credit the customer can use later. Using
+//   it is a payment with the method "credit" (Apply credit note).
+// - Customer credit is money the customer paid beyond what the invoices of a
+//   payment came to. It is no document and has no tax. Using it is a payment with
+//   the method "customer_credit" (Apply customer credit).
+//
+// Neither payment is money received, so neither is a receipt in a bank export.
+
+/** The payment method that sets a credit note's leftover against an invoice. */
+export const CREDIT_NOTE_METHOD = "credit";
+/** The payment method that sets customer credit (an overpayment kept) against an invoice. */
+export const CUSTOMER_CREDIT_METHOD = "customer_credit";
+
+/** Whether a payment method sets credit against an invoice instead of receiving money. */
+export const isCreditMethod = (method: string | null | undefined) =>
+  method === CREDIT_NOTE_METHOD || method === CUSTOMER_CREDIT_METHOD;
+
+export interface CreditBalance {
+  currency: string;
+  /** What is left of the customer's credit notes, after their own invoices and what was used. */
+  credit_notes: number;
+  /** Overpayments kept on the account, less what was used. */
+  customer_credit: number;
+}
+
+/** What a customer has to use against invoices, per currency, credit notes and customer credit apart. */
+export function getCreditBalances(customerId: string): CreditBalance[] {
+  const db = getDb();
+  const sums = (sql: string) =>
+    new Map(
+      (db.query(sql).all(customerId) as { currency: string; v: number | null }[]).map((r) => [
+        r.currency,
+        r.v ?? 0,
+      ]),
+    );
+  const currencies = new Set<string>();
+  const collect = (m: Map<string, number>) => {
+    for (const k of m.keys()) currencies.add(k);
+    return m;
+  };
+
+  // A credit note without an invoice is credit in full.
+  const standalone = collect(
+    sums(
+      `SELECT currency, -SUM(total) AS v FROM invoices
+       WHERE customer_id = ? AND type = 'credit_note' AND reference_invoice_id IS NULL
+         AND deleted_at IS NULL AND status NOT IN ('draft', 'voided')
+       GROUP BY currency`,
+    ),
+  );
+  // One against an invoice first lowers what that invoice still owes. Only what
+  // the invoice cannot take is credit: money paid and credited beyond its total.
+  const surplus = new Map<string, number>();
+  const credited = db
+    .query(
+      `SELECT i.currency, i.total, COALESCE(i.cash_discount_applied, 0) AS discount,
+              (SELECT COALESCE(SUM(p.amount), 0) FROM payments p WHERE p.invoice_id = i.id) AS paid,
+              (SELECT COALESCE(SUM(-cn.total), 0) FROM invoices cn
+                WHERE cn.reference_invoice_id = i.id AND cn.type = 'credit_note'
+                  AND cn.deleted_at IS NULL AND cn.status NOT IN ('draft', 'voided')) AS credited
+       FROM invoices i
+       WHERE i.customer_id = ? AND i.type = 'invoice' AND i.deleted_at IS NULL
+         AND i.status != 'voided'`,
+    )
+    .all(customerId) as {
+    currency: string;
+    total: number;
+    discount: number;
+    paid: number;
+    credited: number;
+  }[];
+  for (const r of credited) {
+    if (r.credited <= 0) continue;
+    const left = Math.max(0, Math.min(r.credited, r.paid + r.discount + r.credited - r.total));
+    if (left > 0) surplus.set(r.currency, (surplus.get(r.currency) ?? 0) + left);
+    currencies.add(r.currency);
+  }
+  const usedOf = (method: string) =>
+    collect(
+      sums(
+        `SELECT i.currency, SUM(p.amount) AS v FROM payments p JOIN invoices i ON i.id = p.invoice_id
+         WHERE i.customer_id = ? AND p.method = '${method}' AND i.deleted_at IS NULL
+         GROUP BY i.currency`,
+      ),
+    );
+  const noteUsed = usedOf(CREDIT_NOTE_METHOD);
+  const creditUsed = usedOf(CUSTOMER_CREDIT_METHOD);
+  const kept = collect(
+    sums(
+      "SELECT currency, SUM(amount) AS v FROM customer_credits WHERE customer_id = ? GROUP BY currency",
+    ),
+  );
+
+  return [...currencies]
+    .map((currency) => ({
+      currency,
+      credit_notes: round2(
+        Math.max(
+          0,
+          (standalone.get(currency) ?? 0) +
+            (surplus.get(currency) ?? 0) -
+            (noteUsed.get(currency) ?? 0),
+        ),
+      ),
+      customer_credit: round2(
+        Math.max(0, (kept.get(currency) ?? 0) - (creditUsed.get(currency) ?? 0)),
+      ),
+    }))
+    .filter((b) => b.credit_notes > 0 || b.customer_credit > 0)
+    .sort((x, y) => x.currency.localeCompare(y.currency));
+}
+
+function balanceFor(customerId: string, currency: string): CreditBalance {
+  return (
+    getCreditBalances(customerId).find((b) => b.currency === currency) ?? {
+      currency,
+      credit_notes: 0,
+      customer_credit: 0,
+    }
+  );
+}
+
+/**
+ * Whether `amount` of credit can be set against invoices of this customer and
+ * currency with this payment method. Returns the reason when it cannot.
+ */
+export function creditUseError(
+  customerId: string,
+  currency: string,
+  method: string | undefined,
+  amount: number,
+): string | null {
+  if (!isCreditMethod(method)) return null;
+  const balance = balanceFor(customerId, currency);
+  const available = method === CREDIT_NOTE_METHOD ? balance.credit_notes : balance.customer_credit;
+  if (round2(amount) <= available + 1e-9) return null;
+  const what = method === CREDIT_NOTE_METHOD ? "credit note" : "customer";
+  return `Only ${available.toFixed(2)} ${currency} of ${what} credit is available`;
+}
+
 export interface GroupPaymentInput {
   payment_date: string;
   method?: string;
   reference?: string;
   notes?: string;
   allocations: { invoice_id: string; amount: number }[];
+  /** Money received beyond the allocations, kept on the customer's account as credit. */
+  keep_as_credit?: number;
 }
 
 /**
@@ -374,8 +542,24 @@ export function recordGroupPayment(
     }
   }
 
-  // A payment for a single invoice is an ordinary payment: no group.
-  const groupId = lines.length > 1 ? crypto.randomBytes(16).toString("hex") : null;
+  const credit = round2(data.keep_as_credit ?? 0);
+  if (credit < 0) return { success: false, error: "The credit to keep cannot be negative" };
+  const first = [...rows.values()][0];
+  if (isCreditMethod(data.method)) {
+    // Setting credit against invoices is no money received, so there is nothing to keep.
+    if (credit > 0) {
+      return { success: false, error: "Credit that is applied cannot also be kept as credit" };
+    }
+    const error = creditUseError(
+      first.customer_id,
+      first.currency,
+      data.method,
+      lines.reduce((sum, l) => sum + round2(l.amount), 0),
+    );
+    if (error) return { success: false, error };
+  }
+  // A payment for a single invoice is an ordinary payment: no group, unless money is kept.
+  const groupId = lines.length > 1 || credit > 0 ? crypto.randomBytes(16).toString("hex") : null;
   const created: Payment[] = [];
   const settled: string[] = [];
   db.transaction(() => {
@@ -398,6 +582,21 @@ export function recordGroupPayment(
       if (recalculateInvoicePayments(line.invoice_id)) settled.push(line.invoice_id);
       created.push(db.query("SELECT * FROM payments WHERE id = ?").get(id) as Payment);
     }
+    if (credit > 0) {
+      db.run(
+        `INSERT INTO customer_credits (customer_id, currency, amount, payment_date, method, reference, payment_group_id)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        [
+          first.customer_id,
+          first.currency,
+          credit,
+          data.payment_date,
+          data.method || "bank_transfer",
+          data.reference || null,
+          groupId,
+        ],
+      );
+    }
   })();
 
   for (const line of lines) {
@@ -413,6 +612,7 @@ export function recordGroupPayment(
         amount: round2(line.amount),
         payment_group_id: groupId,
         covers_invoices: lines.length,
+        kept_as_credit: credit,
       },
     });
   }
@@ -448,6 +648,29 @@ export function deletePayment(
         .all(payment.payment_group_id) as Payment[])
     : [payment];
 
+  // Deleting the whole payment takes back the credit it left. Refused once that
+  // credit has been used, because the account would then owe the difference.
+  const creditRows = payment.payment_group_id
+    ? (db
+        .query(
+          "SELECT id, customer_id, currency, amount FROM customer_credits WHERE payment_group_id = ?",
+        )
+        .all(payment.payment_group_id) as {
+        id: string;
+        customer_id: string;
+        currency: string;
+        amount: number;
+      }[])
+    : [];
+  for (const c of creditRows) {
+    if (balanceFor(c.customer_id, c.currency).customer_credit < c.amount - 1e-9) {
+      return {
+        success: false,
+        error: "The credit from this payment has already been used, so it cannot be deleted",
+      };
+    }
+  }
+
   const deleted: DeletedPayment[] = doomed.map((p) => ({
     invoice_id: p.invoice_id,
     invoice_number:
@@ -462,6 +685,7 @@ export function deletePayment(
   }));
 
   db.transaction(() => {
+    for (const c of creditRows) db.run("DELETE FROM customer_credits WHERE id = ?", [c.id]);
     for (const p of doomed) {
       db.run("DELETE FROM payments WHERE id = ?", [p.id]);
       // Relinquish any early-payment discount tied to the deleted payment; a fresh

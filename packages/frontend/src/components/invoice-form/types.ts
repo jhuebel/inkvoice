@@ -109,6 +109,8 @@ export interface CustomerDetails {
   einvoice_format?: string | null;
   default_template_id?: string | null;
   available_credit?: number | string | null;
+  /** What the customer can use per currency; credit notes and customer credit are apart. */
+  credit_balances?: { currency: string; credit_notes: number; customer_credit: number }[];
   einvoice_receiver_id?: string | null;
   peppol_reachable?: number | null;
 }

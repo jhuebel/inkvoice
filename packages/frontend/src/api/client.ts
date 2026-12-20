@@ -505,6 +505,7 @@ export const api = {
     method?: string;
     reference?: string;
     notes?: string;
+    keep_as_credit?: number;
     allocations: { invoice_id: string; amount: number }[];
   }) =>
     request<{ success: boolean; data: any }>("/invoices/group-payments", {

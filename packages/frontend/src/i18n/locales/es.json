@@ -1561,8 +1561,8 @@
     "method_card": "Tarjeta",
     "method_check": "Cheque",
     "method_other": "Otro",
-    "method_credit": "Crédito (nota de crédito)",
-    "available_credit": "El cliente tiene {{amount}} de crédito disponible. Aplíquelo con Registrar pago tras enviar.",
+    "method_credit": "Nota de crédito",
+    "method_customer_credit": "Crédito del cliente (pago de más)",
     "reference": "Número de referencia",
     "notes": "Notas",
     "record": "Registrar pago",
@@ -1571,7 +1571,9 @@
     "apply_cash_discount": "Aplicar descuento por pronto pago",
     "cash_discount_detail": "(ahorre {{amount}} si paga antes del {{deadline}})",
     "cash_discount_expired": "el periodo de descuento ha pasado",
-    "method_direct_debit": "Adeudo directo"
+    "method_direct_debit": "Adeudo directo",
+    "available_credit_notes": "El cliente tiene {{amount}} disponibles en notas de crédito. Aplíquelo con Registrar pago después de enviar, con el método Nota de crédito.",
+    "available_customer_credit": "El cliente tiene {{amount}} de crédito del cliente (un pago de más guardado, no una nota de crédito). Aplíquelo con Registrar pago después de enviar, con el método Crédito del cliente."
   },
   "batch": {
     "selected": "{{count}} seleccionado(s)",
@@ -2168,10 +2170,12 @@
     "owes": "{{amount}} pendiente",
     "applied": "Aplicado a facturas",
     "unapplied": "Sin aplicar",
-    "unapplied_blocked": "Todo el importe debe aplicarse a facturas. Reduzca el importe recibido o marque más facturas.",
+    "unapplied_blocked": "Marque la casilla para guardar el resto como crédito del cliente, o reduzca el importe recibido.",
     "recorded": "Pago registrado para varias facturas",
     "also_covers": "Parte de un pago de {{total}} que también cubrió {{invoices}}",
     "delete_description": "Este pago de {{total}} también cubrió {{invoices}}. Al eliminarlo se quita también de esas facturas y se recalcula su estado.",
-    "delete_from_all": "Eliminar de todas las facturas"
+    "delete_from_all": "Eliminar de todas las facturas",
+    "keep_credit": "Guardar los {{amount}} restantes como crédito del cliente (un pago de más, no una nota de crédito)",
+    "kept_credit": "{{amount}} guardados como crédito del cliente"
   }
 }

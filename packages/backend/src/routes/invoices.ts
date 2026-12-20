@@ -806,7 +806,9 @@ function invoiceNumberOf(id: string): string | null {
 const paymentSchema = z.object({
   amount: z.number().positive(),
   payment_date: z.string().min(1),
-  method: z.enum(["bank_transfer", "cash", "card", "check", "credit", "other"]).optional(),
+  method: z
+    .enum(["bank_transfer", "cash", "card", "check", "credit", "customer_credit", "other"])
+    .optional(),
   reference: z.string().max(255).optional(),
   notes: z.string().max(1000).optional(),
   apply_cash_discount: z.boolean().optional(),
@@ -815,9 +817,12 @@ const paymentSchema = z.object({
 
 const groupPaymentSchema = z.object({
   payment_date: z.string().min(1),
-  method: z.enum(["bank_transfer", "cash", "card", "check", "credit", "other"]).optional(),
+  method: z
+    .enum(["bank_transfer", "cash", "card", "check", "credit", "customer_credit", "other"])
+    .optional(),
   reference: z.string().max(255).optional(),
   notes: z.string().max(1000).optional(),
+  keep_as_credit: z.number().min(0).optional(),
   allocations: z
     .array(z.object({ invoice_id: z.string().min(1), amount: z.number() }))
     .min(1)
@@ -905,7 +910,10 @@ invoices.post(
 invoices.delete("/:id/payments/:paymentId", requirePermission("invoices", "update"), (c) => {
   const result = paymentService.deletePayment(c.req.param("paymentId"));
   if (!result.success) {
-    return c.json({ success: false, error: result.error }, 404);
+    return c.json(
+      { success: false, error: result.error },
+      result.error === "Payment not found" ? 404 : 400,
+    );
   }
   for (const p of result.deleted) {
     logActivity({

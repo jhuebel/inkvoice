@@ -65,7 +65,10 @@ export function RecordPaymentDialog({
   const [loading, setLoading] = useState(false);
   const [amountError, setAmountError] = useState("");
   // Customer credit used up is no money received.
-  const confirmation = useConfirmationChoice(recipients, method !== "credit");
+  const confirmation = useConfirmationChoice(
+    recipients,
+    method !== "credit" && method !== "customer_credit",
+  );
   const { reset: resetConfirmation } = confirmation;
   const { dirty, markSaved } = useDirty({ amount, paymentDate, reference, notes, applyDiscount });
 
@@ -213,6 +216,7 @@ export function RecordPaymentDialog({
               <option value="card">{t("record_payment.method_card")}</option>
               <option value="check">{t("record_payment.method_check")}</option>
               <option value="credit">{t("record_payment.method_credit")}</option>
+              <option value="customer_credit">{t("record_payment.method_customer_credit")}</option>
               <option value="other">{t("record_payment.method_other")}</option>
             </NativeSelect>
           </FormField>

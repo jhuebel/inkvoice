@@ -13,7 +13,7 @@ import {
   oneLine,
   resolvePublicOrigin,
 } from "./invoice-send.service";
-import { PAYPAL_NOTE, type Payment } from "./payment.service";
+import { isCreditMethod, PAYPAL_NOTE, type Payment } from "./payment.service";
 import { getAllSettings, getSetting } from "./settings.service";
 
 /** The email about a payment: whether it went out, to whom, or why not. */
@@ -96,7 +96,7 @@ function autoBilled(payment: Payment): { autoSend: boolean; invoiceSent: boolean
  * other email, so there the confirmation always goes out and brings it.
  */
 export function confirmsByItself(payment: Payment): boolean {
-  if (payment.method === "credit") return false;
+  if (isCreditMethod(payment.method)) return false;
   if (getSetting("payment_confirmation_enabled") === "true") return true;
   const billed = autoBilled(payment);
   return !!billed?.autoSend && !billed.invoiceSent;

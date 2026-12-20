@@ -155,7 +155,7 @@ export const MCP_TOOLS: Tool[] = [
         payment_date: str("YYYY-MM-DD, defaults to today"),
         method: {
           type: "string",
-          enum: ["bank_transfer", "cash", "card", "check", "credit", "other"],
+          enum: ["bank_transfer", "cash", "card", "check", "credit", "customer_credit", "other"],
         },
         reference: str("Optional bank or payment reference"),
       },

@@ -73,7 +73,7 @@ interface DocRow {
 
 interface PaymentRow {
   /** Which label the line gets. */
-  kind: "payment" | "early_payment_discount";
+  kind: "payment" | "early_payment_discount" | "customer_credit";
   date: string;
   amount: number;
   invoice_number: string;
@@ -109,6 +109,7 @@ const LABELS: Record<"en" | "tr" | "es" | "de" | "fr", Record<string, string>> =
     credit_note: "Credit note",
     payment: "Payment",
     early_payment_discount: "Early payment discount",
+    customer_credit: "Overpayment kept as customer credit",
     current: "Current",
     footer_note:
       "This statement reflects activity for the selected period. Please contact us with any questions.",
@@ -137,6 +138,7 @@ const LABELS: Record<"en" | "tr" | "es" | "de" | "fr", Record<string, string>> =
     credit_note: "İade faturası",
     payment: "Ödeme",
     early_payment_discount: "Erken ödeme indirimi",
+    customer_credit: "Fazla ödeme, müşteri alacağı olarak saklandı",
     current: "Güncel",
     footer_note:
       "Bu özet seçilen dönemdeki hareketleri gösterir. Sorularınız için bizimle iletişime geçin.",
@@ -165,6 +167,7 @@ const LABELS: Record<"en" | "tr" | "es" | "de" | "fr", Record<string, string>> =
     credit_note: "Nota de crédito",
     payment: "Pago",
     early_payment_discount: "Descuento por pronto pago",
+    customer_credit: "Pago de más guardado como crédito del cliente",
     current: "No vencido",
     footer_note:
       "Este extracto refleja los movimientos del período seleccionado. Contáctenos si tiene alguna pregunta.",
@@ -193,6 +196,7 @@ const LABELS: Record<"en" | "tr" | "es" | "de" | "fr", Record<string, string>> =
     credit_note: "Gutschrift",
     payment: "Zahlung",
     early_payment_discount: "Skonto",
+    customer_credit: "Überzahlung als Kundenguthaben behalten",
     current: "Nicht fällig",
     footer_note:
       "Dieser Auszug zeigt die Bewegungen im ausgewählten Zeitraum. Bei Fragen kontaktieren Sie uns bitte.",
@@ -221,6 +225,7 @@ const LABELS: Record<"en" | "tr" | "es" | "de" | "fr", Record<string, string>> =
     credit_note: "Avoir",
     payment: "Paiement",
     early_payment_discount: "Remise pour paiement anticipé",
+    customer_credit: "Trop-perçu gardé comme crédit client",
     current: "Non échu",
     footer_note:
       "Ce relevé reflète l'activité de la période sélectionnée. N'hésitez pas à nous contacter pour toute question.",
@@ -311,7 +316,10 @@ export function buildStatementData(
     .all(customerId) as DocRow[];
 
   // What was paid, and right after an invoice's latest payment the discount it
-  // was settled with.
+  // was settled with. A payment that sets a credit note's leftover or customer
+  // credit against an invoice is no money received: the credit note, or the
+  // overpayment below, already took that off the balance. An overpayment kept
+  // as customer credit is money received, so it is listed here.
   const payments = db
     .query(
       `SELECT 'payment' AS kind, p.payment_date AS date, p.amount, i.invoice_number,
@@ -319,6 +327,14 @@ export function buildStatementData(
        FROM payments p
        JOIN invoices i ON p.invoice_id = i.id
        WHERE i.customer_id = $customer AND i.deleted_at IS NULL AND i.status != 'voided'
+         AND p.method NOT IN ('credit', 'customer_credit')
+       UNION ALL
+       SELECT 'customer_credit', cc.payment_date, cc.amount, COALESCE(inv.invoice_number, ''),
+              COALESCE(inv.exchange_rate, 1), 0
+       FROM customer_credits cc
+       LEFT JOIN invoices inv ON inv.id = (
+         SELECT p.invoice_id FROM payments p WHERE p.payment_group_id = cc.payment_group_id LIMIT 1)
+       WHERE cc.customer_id = $customer
        UNION ALL
        SELECT 'early_payment_discount', ${DISCOUNT_DATE}, i.cash_discount_applied,
               i.invoice_number, i.exchange_rate, p.rowid

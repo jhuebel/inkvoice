@@ -4,6 +4,7 @@ import type { PaginatedResponse } from "../types/common";
 import type { Customer } from "../types/customer";
 import { parseAddressList, statementRecipients } from "../utils/email-address";
 import { MONEY_CAME_IN, OPEN_AMOUNT } from "./open-amount";
+import { type CreditBalance, getCreditBalances } from "./payment.service";
 import { getTagsForItem, getTagsForItems, removeItemTags, setItemTags } from "./tag.service";
 
 interface CustomerListParams {
@@ -139,7 +140,10 @@ export function getCustomer(id: string):
       last_invoice_date: string | null;
       /** What is still open on the customer's invoices, in the base currency. */
       outstanding: number;
+      /** Credit notes and customer credit added up, in all currencies; see credit_balances. */
       available_credit: number;
+      /** What the customer can still use, per currency, credit notes and customer credit apart. */
+      credit_balances: CreditBalance[];
       portal_token: string | null;
       /** Where statements go: the picked addresses, or the main one. */
       statement_recipients: string[];
@@ -169,17 +173,13 @@ export function getCustomer(id: string):
     outstanding: number;
   };
 
-  // Available credit = sum of issued (non-draft, non-voided) credit notes for
-  // the customer. Credit notes are stored with negative totals, so negating the
-  // sum yields a positive balance available to offset future invoices.
-  const credit = db
-    .query(`
-    SELECT -COALESCE(SUM(total), 0) as available_credit
-    FROM invoices
-    WHERE customer_id = ? AND type = 'credit_note' AND deleted_at IS NULL
-      AND status NOT IN ('draft', 'voided')
-  `)
-    .get(id) as { available_credit: number };
+  // Credit notes and customer credit (an overpayment kept) are different things, so each
+  // is listed apart, per currency. available_credit adds them up for older callers.
+  const credit_balances = getCreditBalances(id);
+  const available_credit = credit_balances.reduce(
+    (sum, b) => sum + b.credit_notes + b.customer_credit,
+    0,
+  );
 
   const portal = db.query("SELECT token FROM portal_tokens WHERE customer_id = ?").get(id) as {
     token: string;
@@ -189,7 +189,8 @@ export function getCustomer(id: string):
     ...customer,
     ...stats,
     tags: getTagsForItem(id, "customer"),
-    available_credit: credit.available_credit,
+    available_credit,
+    credit_balances,
     portal_token: portal?.token ?? null,
     statement_recipients: statementRecipients(customer),
   };

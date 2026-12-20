@@ -1561,8 +1561,8 @@
     "method_card": "Karte",
     "method_check": "Scheck",
     "method_other": "Sonstige",
-    "method_credit": "Guthaben (Gutschrift)",
-    "available_credit": "Kunde hat {{amount}} verfügbares Guthaben. Nach dem Senden über Zahlung erfassen anwenden.",
+    "method_credit": "Gutschrift",
+    "method_customer_credit": "Kundenguthaben (Überzahlung)",
     "reference": "Referenznummer",
     "notes": "Anmerkungen",
     "record": "Zahlung erfassen",
@@ -1571,7 +1571,9 @@
     "apply_cash_discount": "Skonto anwenden",
     "cash_discount_detail": "(sparen Sie {{amount}}, wenn bis {{deadline}} bezahlt)",
     "cash_discount_expired": "Skontofrist abgelaufen",
-    "method_direct_debit": "Lastschrift"
+    "method_direct_debit": "Lastschrift",
+    "available_credit_notes": "Der Kunde hat noch {{amount}} aus Gutschriften. Verrechnen Sie es nach dem Versand über Zahlung erfassen mit der Methode Gutschrift.",
+    "available_customer_credit": "Der Kunde hat {{amount}} Kundenguthaben (eine behaltene Überzahlung, keine Gutschrift). Verrechnen Sie es nach dem Versand über Zahlung erfassen mit der Methode Kundenguthaben."
   },
   "batch": {
     "selected": "{{count}} ausgewählt",
@@ -2168,10 +2170,12 @@
     "owes": "{{amount}} offen",
     "applied": "Rechnungen zugeordnet",
     "unapplied": "Nicht zugeordnet",
-    "unapplied_blocked": "Der gesamte Betrag muss Rechnungen zugeordnet werden. Verringern Sie den erhaltenen Betrag oder wählen Sie weitere Rechnungen.",
+    "unapplied_blocked": "Aktivieren Sie das Feld, um den Rest als Kundenguthaben zu behalten, oder verringern Sie den erhaltenen Betrag.",
     "recorded": "Zahlung für mehrere Rechnungen erfasst",
     "also_covers": "Teil einer Zahlung über {{total}}, die auch {{invoices}} abdeckte",
     "delete_description": "Diese Zahlung über {{total}} deckte auch {{invoices}} ab. Beim Löschen wird sie auch von diesen Rechnungen entfernt und deren Status neu berechnet.",
-    "delete_from_all": "Von allen Rechnungen löschen"
+    "delete_from_all": "Von allen Rechnungen löschen",
+    "keep_credit": "Den Restbetrag von {{amount}} als Kundenguthaben behalten (eine Überzahlung, keine Gutschrift)",
+    "kept_credit": "{{amount}} als Kundenguthaben behalten"
   }
 }

@@ -91,6 +91,19 @@ When a customer pays several invoices with one transfer or cheque, tick the invo
 - Deleting one of them deletes the whole payment from every invoice it covered, so no money is left without an invoice.
 - The customer gets a confirmation email for each invoice, as for any payment, when [payment confirmations](#payment-confirmations) are on.
 
+### When the customer paid more
+
+Tick **Keep the remaining amount as customer credit** to keep the difference on the customer's account instead of refusing the payment. The payment's history then says how much was kept, and deleting the payment takes the credit back, unless it was already used.
+
+## Credit Notes and Customer Credit
+
+Two different things can be set against an invoice, and Inkvoice keeps them apart everywhere.
+
+- A **credit note** is a document with its own number and tax. It corrects what was billed, and it lowers what its invoice still owes. Only what its own invoice cannot take is credit to use later: a credit note on an unpaid invoice leaves nothing, one on a paid invoice leaves its whole amount, and a credit note without an invoice is credit in full. Use it with the payment method **Credit note**.
+- **Customer credit** is money the customer paid beyond what the invoices came to, and that you kept. It is no document and carries no tax. Use it with the payment method **Customer credit (overpayment)**.
+
+Neither payment method is money received. Neither sends a payment confirmation by itself, and a customer statement does not count them again: the credit note, or the overpayment, already took the amount off the balance. A statement lists an overpayment kept as customer credit on its own line. What a customer can use is shown on the new-invoice screen, with credit notes and customer credit on separate lines and per currency.
+
 ## Payment Confirmations
 
 Inkvoice can email the customer when a payment arrives: what you received, when and how, and what is still open. It is off until you tick **Email customers when a payment arrives** under **Settings → Reminders**, and needs [outgoing email](/guide/configuration).

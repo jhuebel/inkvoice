@@ -303,8 +303,8 @@ describe("schema migration runner", () => {
     ).toThrow();
   });
 
-  test("migrations reach version 49", () => {
-    expect(LATEST_MIGRATION_VERSION).toBe(49);
+  test("migrations reach version 50", () => {
+    expect(LATEST_MIGRATION_VERSION).toBe(50);
   });
 
   test("version 44 adds combined taxes and leaves existing lines alone", () => {

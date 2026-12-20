@@ -25,6 +25,7 @@ import {
   createInvoice,
   finaliseForSending,
   getInvoice,
+  markSent,
 } from "../services/invoice.service";
 import { type Payment, recordPayment } from "../services/payment.service";
 import {
@@ -324,7 +325,7 @@ describe("what the email says", () => {
     for (const [lang, texts] of Object.entries(PAYMENT_TEXTS)) {
       expect(Object.keys(texts)).toEqual(Object.keys(PAYMENT_TEXTS.en));
       const names = JSON.parse(readFileSync(join(locales, `${lang}.json`), "utf-8")).record_payment;
-      const { credit, paypal, ...methods } = texts.methods;
+      const { credit, customer_credit, paypal, ...methods } = texts.methods;
       expect(methods).toEqual({
         bank_transfer: names.method_bank,
         cash: names.method_cash,
@@ -333,9 +334,11 @@ describe("what the email says", () => {
         direct_debit: names.method_direct_debit,
       });
       expect(paypal).toBe("PayPal");
-      // The app says "credit (credit note)", which means nothing to a customer.
-      expect(credit).toBeTruthy();
-      expect(credit).not.toBe(names.method_credit);
+      // A credit note and customer credit (an overpayment kept) are named apart, as in the app.
+      expect(credit).toBe(names.method_credit);
+      expect(customer_credit).toBeTruthy();
+      expect(customer_credit).not.toBe(credit);
+      expect(names.method_customer_credit).toContain(customer_credit);
     }
   });
 
@@ -478,12 +481,35 @@ describe("the setting and the request", () => {
   });
 
   test("customer credit used up sends nothing unless asked for", async () => {
-    const { id } = sentInvoice();
+    const { id, customer_id } = sentInvoice();
+    // 100 kept from an earlier overpayment, so there is credit to use.
+    getDb().run(
+      "INSERT INTO customer_credits (customer_id, currency, amount, payment_date) VALUES (?, 'EUR', 100, '2026-11-01')",
+      [customer_id],
+    );
+    await pay(id, { amount: 40, method: "customer_credit" });
+    await backgroundDone();
+    expect(sent).toHaveLength(0);
+    await pay(id, { amount: 40, method: "customer_credit", send_confirmation: true });
+    expect(rowsOf(sent[0])).toContain("Method: Customer credit");
+  });
+
+  test("a credit note used up sends nothing unless asked for, and is named as one", async () => {
+    const { id, customer_id } = sentInvoice();
+    // A standalone credit note of 100 gives the customer credit to use.
+    const note = createInvoice({
+      customer_id,
+      type: "credit_note",
+      issue_date: "2026-11-01",
+      currency: "EUR",
+      items: [{ description: "Goodwill", quantity: 1, unit_price: -100 }],
+    });
+    markSent(note.id);
     await pay(id, { amount: 40, method: "credit" });
     await backgroundDone();
     expect(sent).toHaveLength(0);
     await pay(id, { amount: 40, method: "credit", send_confirmation: true });
-    expect(rowsOf(sent[0])).toContain("Method: Customer credit");
+    expect(rowsOf(sent[0])).toContain("Method: Credit note");
   });
 
   test("asking for it needs the right to send, before anything is recorded", async () => {

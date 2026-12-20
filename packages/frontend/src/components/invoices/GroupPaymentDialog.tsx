@@ -60,6 +60,7 @@ export function GroupPaymentDialog({
   const [method, setMethod] = useState("check");
   const [reference, setReference] = useState("");
   const [saving, setSaving] = useState(false);
+  const [keepCredit, setKeepCredit] = useState(true);
   const idsKey = initialInvoiceIds.join(",");
   const { dirty } = useDirty({ selected: [...selected], received, reference, paymentDate });
 
@@ -99,7 +100,12 @@ export function GroupPaymentDialog({
 
   const applied = round2(Object.values(amounts).reduce((sum, v) => sum + v, 0));
   const unapplied = round2(received - applied);
-  const canRecord = !loadingList && selected.size >= 1 && applied > 0 && unapplied === 0 && !saving;
+  const canRecord =
+    !loadingList &&
+    selected.size >= 1 &&
+    applied > 0 &&
+    (unapplied === 0 || (unapplied > 0 && keepCredit)) &&
+    !saving;
 
   // The shares are handed out again only when the ticked invoices or the amount
   // received change. A share typed in by hand stays as typed.
@@ -145,6 +151,7 @@ export function GroupPaymentDialog({
         payment_date: paymentDate,
         method,
         reference: reference || undefined,
+        keep_as_credit: unapplied > 0 && keepCredit ? unapplied : undefined,
         allocations: invoices
           .filter((i) => selected.has(i.id) && (amounts[i.id] ?? 0) > 0)
           .map((i) => ({ invoice_id: i.id, amount: amounts[i.id] })),
@@ -256,7 +263,21 @@ export function GroupPaymentDialog({
               </span>
             </div>
             {unapplied > 0 && (
-              <p className="text-xs text-warning">{t("group_payment.unapplied_blocked")}</p>
+              <label className="flex cursor-pointer items-start gap-2 pt-1 text-xs">
+                <Checkbox
+                  checked={keepCredit}
+                  onCheckedChange={(v) => setKeepCredit(v === true)}
+                  className="mt-0.5"
+                />
+                <span>
+                  {t("group_payment.keep_credit", { amount: formatCurrency(unapplied, currency) })}
+                  {!keepCredit && (
+                    <span className="block text-warning">
+                      {t("group_payment.unapplied_blocked")}
+                    </span>
+                  )}
+                </span>
+              </label>
             )}
           </div>
         </div>

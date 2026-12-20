@@ -352,8 +352,10 @@ POST /api/v1/invoices/:id/payments
 }
 ```
 
-`method` is `bank_transfer`, `cash`, `card`, `check`, `credit` (customer credit used on the
-invoice) or `other`.
+`method` is `bank_transfer`, `cash`, `card`, `check`, `credit` (the leftover of a credit note set
+against the invoice), `customer_credit` (customer credit, an overpayment that was kept, set against
+the invoice) or `other`. The two credit methods are no money received, and the amount cannot be more
+than the credit the customer has in the invoice's currency (400 otherwise).
 
 `send_confirmation` decides whether the customer gets a
 [payment confirmation](../features/payments.md#payment-confirmations) by email:

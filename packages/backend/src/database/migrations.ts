@@ -1451,6 +1451,31 @@ const MIGRATIONS: Migration[] = [
       );
     },
   },
+  {
+    version: 50,
+    name: "customer_credits",
+    up: (db) => {
+      // Customer credit: money a customer paid beyond what the invoices of one
+      // payment came to, kept on their account. It is not a credit note (a
+      // document that corrects an invoice). Using it is a payment with the
+      // method "customer_credit".
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS customer_credits (
+          id TEXT PRIMARY KEY DEFAULT (lower(hex(randomblob(16)))),
+          customer_id TEXT NOT NULL REFERENCES customers(id),
+          currency TEXT NOT NULL,
+          amount REAL NOT NULL,
+          payment_date TEXT NOT NULL,
+          method TEXT,
+          reference TEXT,
+          payment_group_id TEXT,
+          created_at TEXT DEFAULT (datetime('now'))
+        );
+        CREATE INDEX IF NOT EXISTS idx_customer_credits_customer ON customer_credits(customer_id);
+        CREATE INDEX IF NOT EXISTS idx_customer_credits_group ON customer_credits(payment_group_id);
+      `);
+    },
+  },
 ];
 
 export const LATEST_MIGRATION_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

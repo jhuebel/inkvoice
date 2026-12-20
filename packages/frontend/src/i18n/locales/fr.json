@@ -1561,8 +1561,8 @@
     "method_card": "Carte",
     "method_check": "Chèque",
     "method_other": "Autre",
-    "method_credit": "Crédit (note de crédit)",
-    "available_credit": "Le client dispose de {{amount}} de crédit disponible. Appliquez-le via Enregistrer le paiement après l'envoi.",
+    "method_credit": "Avoir",
+    "method_customer_credit": "Crédit client (trop-perçu)",
     "reference": "Numéro de référence",
     "notes": "Notes",
     "record": "Enregistrer le paiement",
@@ -1571,7 +1571,9 @@
     "apply_cash_discount": "Appliquer la remise pour paiement anticipé",
     "cash_discount_detail": "(économisez {{amount}} si payé avant le {{deadline}})",
     "cash_discount_expired": "la période de remise est passée",
-    "method_direct_debit": "Prélèvement"
+    "method_direct_debit": "Prélèvement",
+    "available_credit_notes": "Le client dispose de {{amount}} en avoirs. Appliquez-le via Enregistrer un paiement après l'envoi, avec la méthode Avoir.",
+    "available_customer_credit": "Le client dispose de {{amount}} de crédit client (un trop-perçu gardé, pas un avoir). Appliquez-le via Enregistrer un paiement après l'envoi, avec la méthode Crédit client."
   },
   "batch": {
     "selected": "{{count}} sélectionné(s)",
@@ -2168,10 +2170,12 @@
     "owes": "{{amount}} dû",
     "applied": "Affecté aux factures",
     "unapplied": "Non affecté",
-    "unapplied_blocked": "Le montant doit être entièrement affecté à des factures. Réduisez le montant reçu ou cochez d'autres factures.",
+    "unapplied_blocked": "Cochez la case pour garder le reste comme crédit client, ou réduisez le montant reçu.",
     "recorded": "Paiement enregistré pour plusieurs factures",
     "also_covers": "Fait partie d'un paiement de {{total}} qui couvrait aussi {{invoices}}",
     "delete_description": "Ce paiement de {{total}} couvrait aussi {{invoices}}. Le supprimer le retire aussi de ces factures et leur statut est recalculé.",
-    "delete_from_all": "Supprimer de toutes les factures"
+    "delete_from_all": "Supprimer de toutes les factures",
+    "keep_credit": "Garder les {{amount}} restants comme crédit client (un trop-perçu, pas un avoir)",
+    "kept_credit": "{{amount}} gardés comme crédit client"
   }
 }

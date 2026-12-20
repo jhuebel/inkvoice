@@ -1561,8 +1561,8 @@
     "method_card": "Card",
     "method_check": "Check",
     "method_other": "Other",
-    "method_credit": "Credit (credit note)",
-    "available_credit": "Customer has {{amount}} in available credit. Apply it via Record payment after sending.",
+    "method_credit": "Credit note",
+    "method_customer_credit": "Customer credit (overpayment)",
     "reference": "Reference number",
     "notes": "Notes",
     "record": "Record payment",
@@ -1571,7 +1571,9 @@
     "apply_cash_discount": "Apply early-payment discount",
     "cash_discount_detail": "(save {{amount}} if paid by {{deadline}})",
     "cash_discount_expired": "discount window has passed",
-    "method_direct_debit": "Direct debit"
+    "method_direct_debit": "Direct debit",
+    "available_credit_notes": "Customer has {{amount}} left on credit notes. Apply it via Record payment after sending, with the method Credit note.",
+    "available_customer_credit": "Customer has {{amount}} in customer credit (an overpayment kept, not a credit note). Apply it via Record payment after sending, with the method Customer credit."
   },
   "batch": {
     "selected": "{{count}} selected",
@@ -2168,10 +2170,12 @@
     "owes": "{{amount}} due",
     "applied": "Applied to invoices",
     "unapplied": "Not applied",
-    "unapplied_blocked": "The whole amount must be applied to invoices. Lower the amount received or tick more invoices.",
+    "unapplied_blocked": "Tick the box to keep the rest as customer credit, or lower the amount received.",
     "recorded": "Payment recorded for several invoices",
     "also_covers": "Part of a {{total}} payment that also covered {{invoices}}",
     "delete_description": "This payment of {{total}} also covered {{invoices}}. Deleting it removes it from all of those invoices too, and their status is recalculated.",
-    "delete_from_all": "Delete from all invoices"
+    "delete_from_all": "Delete from all invoices",
+    "keep_credit": "Keep the remaining {{amount}} as customer credit (an overpayment, not a credit note)",
+    "kept_credit": "{{amount}} kept as customer credit"
   }
 }

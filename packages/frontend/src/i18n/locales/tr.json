@@ -1561,8 +1561,8 @@
     "method_card": "Kredi kartı",
     "method_check": "Çek",
     "method_other": "Diğer",
-    "method_credit": "Kredi (kredi notu)",
-    "available_credit": "Müşterinin {{amount}} kullanılabilir kredisi var. Gönderdikten sonra Ödeme Kaydet ile uygulayın.",
+    "method_credit": "İade faturası",
+    "method_customer_credit": "Müşteri alacağı (fazla ödeme)",
     "reference": "Referans numarası",
     "notes": "Notlar",
     "record": "Ödeme kaydet",
@@ -1571,7 +1571,9 @@
     "apply_cash_discount": "Erken ödeme indirimini uygula",
     "cash_discount_detail": "({{deadline}} tarihine kadar ödenirse {{amount}} tasarruf)",
     "cash_discount_expired": "indirim süresi doldu",
-    "method_direct_debit": "Otomatik ödeme"
+    "method_direct_debit": "Otomatik ödeme",
+    "available_credit_notes": "Müşterinin iade faturalarından {{amount}} kullanılabilir tutarı var. Gönderdikten sonra Ödeme kaydet ile İade faturası yöntemiyle uygulayın.",
+    "available_customer_credit": "Müşterinin {{amount}} müşteri alacağı var (saklanan bir fazla ödeme, iade faturası değil). Gönderdikten sonra Ödeme kaydet ile Müşteri alacağı yöntemiyle uygulayın."
   },
   "batch": {
     "selected": "{{count}} seçili",
@@ -2168,10 +2170,12 @@
     "owes": "{{amount}} kalan",
     "applied": "Faturalara uygulanan",
     "unapplied": "Uygulanmayan",
-    "unapplied_blocked": "Tutarın tamamı faturalara uygulanmalıdır. Alınan tutarı azaltın veya daha fazla fatura işaretleyin.",
+    "unapplied_blocked": "Kalanı müşteri alacağı olarak saklamak için kutuyu işaretleyin veya alınan tutarı azaltın.",
     "recorded": "Birden fazla fatura için ödeme kaydedildi",
     "also_covers": "{{invoices}} faturalarını da kapsayan {{total}} tutarlı bir ödemenin parçası",
     "delete_description": "{{total}} tutarındaki bu ödeme {{invoices}} faturalarını da kapsıyordu. Silmek, ödemeyi bu faturalardan da kaldırır ve durumları yeniden hesaplanır.",
-    "delete_from_all": "Tüm faturalardan sil"
+    "delete_from_all": "Tüm faturalardan sil",
+    "keep_credit": "Kalan {{amount}} tutarı müşteri alacağı olarak sakla (fazla ödeme, iade faturası değil)",
+    "kept_credit": "{{amount}} müşteri alacağı olarak saklandı"
   }
 }

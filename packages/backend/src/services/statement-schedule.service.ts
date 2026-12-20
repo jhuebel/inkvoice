@@ -152,7 +152,13 @@ const CLOSING_BALANCE = `(
   - (SELECT COALESCE(SUM(p.amount * ${RATE}), 0) FROM payments p
      JOIN invoices i ON p.invoice_id = i.id
      WHERE i.customer_id = c.id AND i.deleted_at IS NULL
-       AND i.status != 'voided' AND p.payment_date <= $to)
+       AND i.status != 'voided' AND p.payment_date <= $to
+       AND p.method NOT IN ('credit', 'customer_credit'))
+  - (SELECT COALESCE(SUM(cc.amount * COALESCE((
+       SELECT NULLIF(i.exchange_rate, 0) FROM payments p JOIN invoices i ON i.id = p.invoice_id
+       WHERE p.payment_group_id = cc.payment_group_id LIMIT 1), 1)), 0)
+     FROM customer_credits cc
+     WHERE cc.customer_id = c.id AND cc.payment_date <= $to)
   - (SELECT COALESCE(SUM(i.cash_discount_applied * ${RATE}), 0) FROM invoices i
      WHERE i.customer_id = c.id AND i.deleted_at IS NULL
        AND i.status NOT IN ('draft', 'voided') AND ${DISCOUNT_DATE} <= $to))`;

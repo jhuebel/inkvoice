@@ -139,7 +139,15 @@ class Rollback extends Error {}
 
 // ---- Mapping helpers -----------------------------------------------------------
 
-const PAYMENT_METHODS = ["bank_transfer", "cash", "card", "check", "credit", "other"] as const;
+const PAYMENT_METHODS = [
+  "bank_transfer",
+  "cash",
+  "card",
+  "check",
+  "credit",
+  "customer_credit",
+  "other",
+] as const;
 
 /** A source payment mode name ("Bank Transfer", "Cheque") to Inkvoice's method. */
 export function mapPaymentMethod(name: string | null): (typeof PAYMENT_METHODS)[number] {

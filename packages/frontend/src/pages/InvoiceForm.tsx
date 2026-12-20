@@ -616,7 +616,11 @@ export default function InvoiceForm({ onSave }: Props) {
   const mainEmail = customer?.email ? [customer.email] : [];
   const extraEmails = parseAddressList(customer?.extra_emails ?? "") ?? [];
   const recipients = form.email_to.length > 0 ? form.email_to : mainEmail;
-  const availableCredit = Math.max(0, Number(customer?.available_credit) || 0);
+  // Credit notes and customer credit (an overpayment kept) are different things, each in its own line.
+  const creditHere = customer?.credit_balances?.find((b) => b.currency === form.currency);
+  const creditNoteBalance = creditHere?.credit_notes ?? 0;
+  const customerCreditBalance = creditHere?.customer_credit ?? 0;
+  const availableCredit = creditNoteBalance + customerCreditBalance;
   const peppolUnreachable = !!customer?.einvoice_receiver_id && customer?.peppol_reachable === 0;
   const customerTemplate = templates.find((tp) => tp.id === customer?.default_template_id);
   const defaultTemplate = templates.find((tp) => !!tp.is_default);
@@ -722,11 +726,19 @@ export default function InvoiceForm({ onSave }: Props) {
             )}
             {(availableCredit > 0 || peppolUnreachable) && (
               <div className="mt-3 space-y-2">
-                {availableCredit > 0 && (
+                {creditNoteBalance > 0 && (
                   <div className="flex items-center gap-2 rounded-md border border-warning/30 bg-warning-soft px-3 py-2 text-sm text-warning">
                     <Info className="h-4 w-4 shrink-0" />
-                    {t("record_payment.available_credit", {
-                      amount: formatCurrency(availableCredit, form.currency),
+                    {t("record_payment.available_credit_notes", {
+                      amount: formatCurrency(creditNoteBalance, form.currency),
+                    })}
+                  </div>
+                )}
+                {customerCreditBalance > 0 && (
+                  <div className="flex items-center gap-2 rounded-md border border-warning/30 bg-warning-soft px-3 py-2 text-sm text-warning">
+                    <Info className="h-4 w-4 shrink-0" />
+                    {t("record_payment.available_customer_credit", {
+                      amount: formatCurrency(customerCreditBalance, form.currency),
                     })}
                   </div>
                 )}

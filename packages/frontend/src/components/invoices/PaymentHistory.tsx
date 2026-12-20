@@ -32,6 +32,7 @@ interface Payment {
   /** Set when the payment is part of one that covered several invoices. */
   payment_group_id?: string | null;
   group_total?: number | null;
+  group_credit?: number;
   group_invoices?: { id: string; invoice_number: string; amount: number }[];
 }
 
@@ -78,12 +79,33 @@ export function PaymentHistory({
     direct_debit: t("record_payment.method_direct_debit"),
     check: t("record_payment.method_check"),
     credit: t("record_payment.method_credit"),
+    customer_credit: t("record_payment.method_customer_credit"),
     other: t("record_payment.method_other"),
   };
 
+  const groupNote = (p: Payment) => {
+    const others = (p.group_invoices ?? []).map((g) => g.invoice_number).join(", ");
+    const parts: string[] = [];
+    if (others) {
+      parts.push(
+        t("group_payment.also_covers", {
+          total: formatCurrency(p.group_total ?? 0, currency),
+          invoices: others,
+        }),
+      );
+    }
+    if ((p.group_credit ?? 0) > 0) {
+      parts.push(
+        t("group_payment.kept_credit", { amount: formatCurrency(p.group_credit ?? 0, currency) }),
+      );
+    }
+    return parts.join(". ");
+  };
   const deleting_payment = payments.find((p) => p.id === deleteId);
   // Only a payment that still covers other invoices offers to delete them too.
-  const grouped = (deleting_payment?.group_invoices?.length ?? 0) > 0;
+  const grouped =
+    (deleting_payment?.group_invoices?.length ?? 0) > 0 ||
+    (deleting_payment?.group_credit ?? 0) > 0;
 
   const handleDelete = async () => {
     if (!deleteId) return;
@@ -168,15 +190,8 @@ export function PaymentHistory({
                   <TableCell>{METHOD_LABELS[p.method] || p.method}</TableCell>
                   <TableCell className="text-muted-foreground">
                     {p.reference || "-"}
-                    {(p.group_invoices?.length ?? 0) > 0 && p.group_total != null && (
-                      <div className="text-xs">
-                        {t("group_payment.also_covers", {
-                          total: formatCurrency(p.group_total, currency),
-                          invoices: (p.group_invoices ?? [])
-                            .map((g) => g.invoice_number)
-                            .join(", "),
-                        })}
-                      </div>
+                    {p.payment_group_id && p.group_total != null && (
+                      <div className="text-xs">{groupNote(p)}</div>
                     )}
                   </TableCell>
                   <TableCell className="text-right tabular-nums font-medium">
@@ -242,14 +257,16 @@ export function PaymentHistory({
         }}
         title={t("payment_history.delete_title")}
         description={
-          grouped
-            ? t("group_payment.delete_description", {
-                total: formatCurrency(deleting_payment?.group_total ?? 0, currency),
-                invoices: (deleting_payment?.group_invoices ?? [])
-                  .map((g) => g.invoice_number)
-                  .join(", "),
-              })
-            : t("payment_history.delete_description")
+          grouped && (deleting_payment?.group_invoices?.length ?? 0) === 0 && deleting_payment
+            ? `${t("payment_history.delete_description")} ${groupNote(deleting_payment)}`
+            : grouped
+              ? t("group_payment.delete_description", {
+                  total: formatCurrency(deleting_payment?.group_total ?? 0, currency),
+                  invoices: (deleting_payment?.group_invoices ?? [])
+                    .map((g) => g.invoice_number)
+                    .join(", "),
+                })
+              : t("payment_history.delete_description")
         }
         confirmLabel={grouped ? t("group_payment.delete_from_all") : t("common.delete")}
         variant="destructive"
