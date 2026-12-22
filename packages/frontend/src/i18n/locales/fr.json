@@ -434,7 +434,9 @@
       "mark_sent": "Chaque brouillon sélectionné reçoit son numéro de facture et le statut Envoyée. Aucun e-mail n'est envoyé.",
       "mark_paid": "Un paiement du montant restant, daté d'aujourd'hui, est enregistré sur chaque facture sélectionnée.",
       "void": "Les factures annulées restent enregistrées mais ne sont plus considérées comme dues."
-    }
+    },
+    "record_payment_one_customer": "Un paiement ne peut couvrir que les factures d'un seul client. Sélectionnez des factures d'un seul client.",
+    "record_payment_one_currency": "Enregistrer un paiement nécessite des factures dans une seule devise. Sélectionnez des factures dans une seule devise."
   },
   "customers": {
     "title": "Clients",
@@ -2157,5 +2159,19 @@
       "end_of_month": "Fin du mois",
       "start_of_next_month": "1er du mois prochain"
     }
+  },
+  "group_payment": {
+    "received": "Montant reçu",
+    "received_hint": "Un chèque ou un virement, appliqué aux factures ci-dessous de la plus ancienne à la plus récente.",
+    "invoices": "Factures",
+    "none": "Ce client n'a aucune facture impayée.",
+    "owes": "{{amount}} dû",
+    "applied": "Affecté aux factures",
+    "unapplied": "Non affecté",
+    "unapplied_blocked": "Le montant doit être entièrement affecté à des factures. Réduisez le montant reçu ou cochez d'autres factures.",
+    "recorded": "Paiement enregistré pour plusieurs factures",
+    "also_covers": "Fait partie d'un paiement de {{total}} qui couvrait aussi {{invoices}}",
+    "delete_description": "Ce paiement de {{total}} couvrait aussi {{invoices}}. Le supprimer le retire aussi de ces factures et leur statut est recalculé.",
+    "delete_from_all": "Supprimer de toutes les factures"
   }
 }

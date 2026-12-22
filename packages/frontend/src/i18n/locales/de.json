@@ -434,7 +434,9 @@
       "mark_sent": "Jeder ausgewählte Entwurf erhält seine Rechnungsnummer und den Status Versendet. Es wird keine E-Mail verschickt.",
       "mark_paid": "Für jede ausgewählte Rechnung wird eine Zahlung über den offenen Betrag mit dem heutigen Datum erfasst.",
       "void": "Stornierte Rechnungen bleiben erhalten, gelten aber nicht mehr als offen."
-    }
+    },
+    "record_payment_one_customer": "Eine Zahlung kann nur Rechnungen eines Kunden zugeordnet werden. Wählen Sie Rechnungen eines einzelnen Kunden.",
+    "record_payment_one_currency": "Zahlung erfassen funktioniert nur für Rechnungen in einer Währung. Wählen Sie Rechnungen in nur einer Währung aus."
   },
   "customers": {
     "title": "Kunden",
@@ -2157,5 +2159,19 @@
       "end_of_month": "Monatsende",
       "start_of_next_month": "1. des nächsten Monats"
     }
+  },
+  "group_payment": {
+    "received": "Erhaltener Betrag",
+    "received_hint": "Ein Scheck oder eine Überweisung, den untenstehenden Rechnungen der Reihe nach (älteste zuerst) zugeordnet.",
+    "invoices": "Rechnungen",
+    "none": "Dieser Kunde hat keine unbezahlten Rechnungen.",
+    "owes": "{{amount}} offen",
+    "applied": "Rechnungen zugeordnet",
+    "unapplied": "Nicht zugeordnet",
+    "unapplied_blocked": "Der gesamte Betrag muss Rechnungen zugeordnet werden. Verringern Sie den erhaltenen Betrag oder wählen Sie weitere Rechnungen.",
+    "recorded": "Zahlung für mehrere Rechnungen erfasst",
+    "also_covers": "Teil einer Zahlung über {{total}}, die auch {{invoices}} abdeckte",
+    "delete_description": "Diese Zahlung über {{total}} deckte auch {{invoices}} ab. Beim Löschen wird sie auch von diesen Rechnungen entfernt und deren Status neu berechnet.",
+    "delete_from_all": "Von allen Rechnungen löschen"
   }
 }

@@ -434,7 +434,9 @@
       "mark_sent": "Seçilen her taslak fatura numarasını ve Gönderildi durumunu alır. E-posta gönderilmez.",
       "mark_paid": "Seçilen her faturaya, açık tutar için bugün tarihli bir ödeme kaydedilir.",
       "void": "İptal edilen faturalar kayıtlarda kalır ancak artık borç olarak sayılmaz."
-    }
+    },
+    "record_payment_one_customer": "Bir ödeme yalnızca tek bir müşterinin faturalarını kapsayabilir. Tek bir müşterinin faturalarını seçin.",
+    "record_payment_one_currency": "Ödeme kaydetmek için faturalar tek para biriminde olmalıdır. Tek para biriminde faturalar seçin."
   },
   "customers": {
     "title": "Müşteriler",
@@ -2157,5 +2159,19 @@
       "end_of_month": "Ay sonu",
       "start_of_next_month": "Gelecek ayın 1'i"
     }
+  },
+  "group_payment": {
+    "received": "Alınan tutar",
+    "received_hint": "Tek bir çek veya havale; aşağıdaki faturalara en eskiden başlayarak uygulanır.",
+    "invoices": "Faturalar",
+    "none": "Bu müşterinin ödenmemiş faturası yok.",
+    "owes": "{{amount}} kalan",
+    "applied": "Faturalara uygulanan",
+    "unapplied": "Uygulanmayan",
+    "unapplied_blocked": "Tutarın tamamı faturalara uygulanmalıdır. Alınan tutarı azaltın veya daha fazla fatura işaretleyin.",
+    "recorded": "Birden fazla fatura için ödeme kaydedildi",
+    "also_covers": "{{invoices}} faturalarını da kapsayan {{total}} tutarlı bir ödemenin parçası",
+    "delete_description": "{{total}} tutarındaki bu ödeme {{invoices}} faturalarını da kapsıyordu. Silmek, ödemeyi bu faturalardan da kaldırır ve durumları yeniden hesaplanır.",
+    "delete_from_all": "Tüm faturalardan sil"
   }
 }

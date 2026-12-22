@@ -434,7 +434,9 @@
       "mark_sent": "Cada borrador seleccionado recibe su número de factura y el estado Enviada. No se envía ningún correo.",
       "mark_paid": "Se registra en cada factura seleccionada un pago por el importe pendiente con la fecha de hoy.",
       "void": "Las facturas anuladas se conservan en el registro, pero dejan de contar como pendientes de pago."
-    }
+    },
+    "record_payment_one_customer": "Un pago solo puede cubrir facturas de un cliente. Seleccione facturas de un solo cliente.",
+    "record_payment_one_currency": "Registrar pago necesita facturas en una sola moneda. Seleccione facturas en una única moneda."
   },
   "customers": {
     "title": "Clientes",
@@ -2157,5 +2159,19 @@
       "end_of_month": "Fin de mes",
       "start_of_next_month": "1 del mes que viene"
     }
+  },
+  "group_payment": {
+    "received": "Importe recibido",
+    "received_hint": "Un cheque o transferencia, aplicado a las facturas de abajo, de la más antigua a la más reciente.",
+    "invoices": "Facturas",
+    "none": "Este cliente no tiene facturas sin pagar.",
+    "owes": "{{amount}} pendiente",
+    "applied": "Aplicado a facturas",
+    "unapplied": "Sin aplicar",
+    "unapplied_blocked": "Todo el importe debe aplicarse a facturas. Reduzca el importe recibido o marque más facturas.",
+    "recorded": "Pago registrado para varias facturas",
+    "also_covers": "Parte de un pago de {{total}} que también cubrió {{invoices}}",
+    "delete_description": "Este pago de {{total}} también cubrió {{invoices}}. Al eliminarlo se quita también de esas facturas y se recalcula su estado.",
+    "delete_from_all": "Eliminar de todas las facturas"
   }
 }
